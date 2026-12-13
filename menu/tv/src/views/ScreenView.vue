@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import SlideStage from '@shared/slides/SlideStage.vue'
 
 const props = defineProps({
   screenCode: {
@@ -8,86 +9,209 @@ const props = defineProps({
   },
 })
 
-const displayCode = computed(() => props.screenCode || 'domyslny')
-const now = ref(new Date())
-const apiStatus = ref('sprawdzanie...')
-const apiOnline = ref(false)
-const lastSync = ref(null)
+const screen = ref(null)
+const slides = ref([])
+const currentVersion = ref('')
+const currentSlideIndex = ref(0)
+const loading = ref(true)
+const errorText = ref('')
+const consecutiveFailures = ref(0)
 
-let clockTimer = null
 let pollTimer = null
+let rotationTimer = null
 
-const formattedTime = computed(() =>
-  now.value.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-)
+const cacheKey = computed(() => `beros_tv_cache_${props.screenCode || 'default'}`)
+const activeSlide = computed(() => slides.value[currentSlideIndex.value] || null)
+const showOfflineIndicator = computed(() => consecutiveFailures.value >= 2)
 
-const formattedDate = computed(() =>
-  now.value.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-)
-
-async function checkApi() {
+function loadFromCache() {
   try {
-    const res = await fetch('/beros/menu/api/health.php', { cache: 'no-store' })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const data = await res.json()
-    apiOnline.value = data.status === 'ok' && data.db?.connected === true
-    apiStatus.value = apiOnline.value ? 'Połączono z API i bazą' : 'API działa (sprawdź bazę)'
-    lastSync.value = new Date().toLocaleTimeString('pl-PL')
+    const raw = localStorage.getItem(cacheKey.value)
+    if (!raw) return false
+    const parsed = JSON.parse(raw)
+    if (parsed && Array.isArray(parsed.slides) && parsed.slides.length > 0) {
+      screen.value = parsed.screen || null
+      slides.value = parsed.slides
+      currentVersion.value = parsed.version || ''
+      loading.value = false
+      return true
+    }
   } catch {
-    apiOnline.value = false
-    apiStatus.value = 'Tryb offline — ponawianie...'
+    // ignore corrupted cache
+  }
+  return false
+}
+
+function saveToCache(payload) {
+  try {
+    localStorage.setItem(cacheKey.value, JSON.stringify({
+      screen: payload.screen,
+      slides: payload.slides,
+      version: payload.version,
+      cachedAt: Date.now(),
+    }))
+  } catch {
+    // ignore storage quota errors
   }
 }
 
-onMounted(() => {
-  clockTimer = window.setInterval(() => {
-    now.value = new Date()
-  }, 1000)
+function scheduleNextSlide() {
+  if (rotationTimer) {
+    clearTimeout(rotationTimer)
+    rotationTimer = null
+  }
+  if (slides.value.length <= 1) return
 
-  checkApi()
-  pollTimer = window.setInterval(checkApi, 30000)
+  const slide = slides.value[currentSlideIndex.value]
+  const durationMs = Math.max(3, Number(slide?.duration_sec || 20)) * 1000
+
+  rotationTimer = window.setTimeout(() => {
+    currentSlideIndex.value = (currentSlideIndex.value + 1) % slides.value.length
+    scheduleNextSlide()
+  }, durationMs)
+}
+
+function schedulePoll() {
+  if (pollTimer) {
+    clearTimeout(pollTimer)
+    pollTimer = null
+  }
+  const intervalSec = Math.max(5, Number(screen.value?.refresh_interval_sec || 15))
+  pollTimer = window.setTimeout(async () => {
+    await fetchScreen()
+    schedulePoll()
+  }, intervalSec * 1000)
+}
+
+async function fetchScreen() {
+  const params = new URLSearchParams()
+  if (props.screenCode) params.set('code', props.screenCode)
+  if (currentVersion.value) params.set('v', currentVersion.value)
+
+  try {
+    const res = await fetch(`/beros/menu/api/tv/screen.php?${params.toString()}`, {
+      cache: 'no-store',
+    })
+    const data = await res.json().catch(() => null)
+
+    if (!res.ok) {
+      const msg = data?.error?.message || `Błąd serwera (HTTP ${res.status})`
+      if (slides.value.length === 0) {
+        errorText.value = msg
+      }
+      consecutiveFailures.value++
+      return
+    }
+
+    consecutiveFailures.value = 0
+    errorText.value = ''
+
+    if (data.changed === false) {
+      loading.value = false
+      return
+    }
+
+    const prevSlideId = activeSlide.value?.playlist_item_id
+    screen.value = data.screen || null
+    slides.value = Array.isArray(data.slides) ? data.slides : []
+    currentVersion.value = data.version || ''
+    loading.value = false
+
+    if (slides.value.length > 0) {
+      saveToCache(data)
+      const keepIdx = slides.value.findIndex((s) => s.playlist_item_id === prevSlideId)
+      currentSlideIndex.value = keepIdx >= 0 ? keepIdx : 0
+      scheduleNextSlide()
+    } else if (rotationTimer) {
+      clearTimeout(rotationTimer)
+      rotationTimer = null
+    }
+  } catch {
+    consecutiveFailures.value++
+    if (slides.value.length === 0) {
+      errorText.value = 'Brak połączenia z serwerem — trwa automatyczne ponawianie...'
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+async function initScreen() {
+  if (pollTimer) clearTimeout(pollTimer)
+  if (rotationTimer) clearTimeout(rotationTimer)
+  screen.value = null
+  slides.value = []
+  currentVersion.value = ''
+  currentSlideIndex.value = 0
+  errorText.value = ''
+  loading.value = true
+
+  const hadCache = loadFromCache()
+  if (hadCache) {
+    scheduleNextSlide()
+  }
+
+  await fetchScreen()
+  schedulePoll()
+}
+
+watch(() => props.screenCode, () => {
+  initScreen()
+})
+
+onMounted(() => {
+  initScreen()
 })
 
 onUnmounted(() => {
-  if (clockTimer) clearInterval(clockTimer)
-  if (pollTimer) clearInterval(pollTimer)
+  if (pollTimer) clearTimeout(pollTimer)
+  if (rotationTimer) clearTimeout(rotationTimer)
 })
 </script>
 
 <template>
-  <main class="min-h-screen w-screen flex flex-col justify-between p-10 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white select-none">
-    <header class="flex items-center justify-between border-b border-white/10 pb-6">
-      <div>
-        <p class="text-xs uppercase tracking-[0.25em] text-amber-400 font-semibold">Beros Digital Menu</p>
-        <h1 class="text-3xl font-bold tracking-tight mt-1">Ekran TV: {{ displayCode }}</h1>
-      </div>
-      <div class="text-right">
-        <div class="text-4xl font-mono font-semibold tabular-nums">{{ formattedTime }}</div>
-        <div class="text-sm text-slate-400 capitalize mt-1">{{ formattedDate }}</div>
-      </div>
-    </header>
+  <div class="w-screen h-screen overflow-hidden relative bg-[#120905]">
+    <Transition name="slide-fade" mode="out-in">
+      <SlideStage
+        v-if="activeSlide"
+        :key="`${activeSlide.playlist_item_id}-${activeSlide.id}`"
+        :slide="activeSlide"
+      />
 
-    <section class="flex-1 flex flex-col items-center justify-center text-center max-w-3xl mx-auto py-12">
-      <div class="inline-flex items-center gap-2 rounded-full bg-amber-500/15 border border-amber-400/30 px-4 py-1.5 text-amber-300 text-sm font-medium mb-6">
-        Vue 3 + Vite — Ekran gotowy do konfiguracji
+      <div
+        v-else
+        key="empty"
+        class="w-full h-full flex flex-col items-center justify-center p-10 text-center bg-gradient-to-b from-[#2a180f] to-[#120905]"
+      >
+        <p class="text-xs uppercase tracking-[0.3em] text-[#e8c67f] font-semibold">
+          Po krakosku — System TV
+        </p>
+        <h1 class="mt-4 text-3xl sm:text-4xl font-bold text-[#fbf5e8]">
+          {{ loading ? 'Wczytywanie menu...' : (errorText || 'Brak aktywnych slajdów dla tego ekranu') }}
+        </h1>
+        <p class="mt-3 text-base text-[#c99e57]">
+          Monitor: <code class="text-[#fbf5e8]">{{ screenCode || 'domyślny' }}</code>
+        </p>
       </div>
-      <h2 class="text-5xl md:text-6xl font-bold tracking-tight leading-tight">
-        System prezentacji menu działa
-      </h2>
-      <p class="text-xl text-slate-300 mt-5 leading-relaxed">
-        Ten widok obsługuje wiele monitorów (np. <code class="text-amber-300">/tv/ekran-1</code>) i cyklicznie odpytuje serwer o aktualizacje slajdów i promocji.
-      </p>
-    </section>
+    </Transition>
 
-    <footer class="flex items-center justify-between border-t border-white/10 pt-5 text-sm text-slate-400">
-      <div class="flex items-center gap-2.5">
-        <span
-          class="inline-block h-2.5 w-2.5 rounded-full"
-          :class="apiOnline ? 'bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]' : 'bg-amber-400'"
-        />
-        <span>{{ apiStatus }}</span>
-      </div>
-      <div v-if="lastSync">Ostatnia synchronizacja: {{ lastSync }}</div>
-    </footer>
-  </main>
+    <div
+      v-if="showOfflineIndicator"
+      class="fixed bottom-3 right-3 z-50 rounded-full bg-black/70 border border-amber-400/50 px-3 py-1 text-xs text-amber-200 flex items-center gap-2"
+    >
+      <span class="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
+      Tryb offline (dane z pamięci)
+    </div>
+  </div>
 </template>
+
+<style scoped>
+.slide-fade-enter-active,
+.slide-fade-leave-active {
+  transition: opacity 0.6s ease;
+}
+.slide-fade-enter-from,
+.slide-fade-leave-to {
+  opacity: 0;
+}
+</style>

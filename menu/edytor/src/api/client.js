@@ -11,9 +11,10 @@ export class ApiError extends Error {
 }
 
 export async function apiFetch(path, options = {}) {
+  const isFormData = options.body instanceof FormData
   const headers = {
     Accept: 'application/json',
-    ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+    ...(!isFormData && options.body ? { 'Content-Type': 'application/json' } : {}),
     ...(options.headers || {}),
   }
 
@@ -40,4 +41,13 @@ export async function apiFetch(path, options = {}) {
   }
 
   return data
+}
+
+export async function apiUploadImage(file) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return apiFetch('/uploads/image.php', {
+    method: 'POST',
+    body: formData,
+  })
 }

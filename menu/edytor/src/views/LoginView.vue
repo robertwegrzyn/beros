@@ -50,7 +50,7 @@ async function handleCredentialResponse(response) {
 
   try {
     await auth.loginWithGoogle(response.credential)
-    await router.replace({ name: 'dashboard' })
+    await router.replace({ name: 'screens' })
   } catch (err) {
     if (err instanceof ApiError) {
       if (err.code === 'NOT_AUTHORIZED') {
