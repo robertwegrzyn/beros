@@ -75,7 +75,7 @@ async function handleCredentialResponse(response) {
 
 onMounted(async () => {
   try {
-    const config = await apiFetch('/auth/config.php', { method: 'GET' })
+    const config = await apiFetch('/auth/public-config.php', { method: 'GET' })
     if (!config?.configured || !config?.google_client_id) {
       errorTitle.value = 'Brak konfiguracji Google OAuth'
       errorMessage.value = 'Uzupełnij pole google.client_id w pliku api/config.php na serwerze.'
