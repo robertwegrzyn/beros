@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+._*
+
+# Node / Vite / Vue
+node_modules/
+dist/
+.vite/
+*.local
+.env
+.env.*
+!.env.example
+
+# Server secrets & runtime uploads
+menu/api/config.php
+menu/uploads/
+deploy/
+
+# Editors / IDEs
+.vscode/
+.idea/
