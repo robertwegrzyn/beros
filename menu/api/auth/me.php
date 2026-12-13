@@ -1,0 +1,17 @@
+<?php
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/lib/bootstrap.php';
+
+initApi('GET, OPTIONS');
+requireMethod('GET');
+
+$user = getAuthenticatedUser();
+if ($user === null) {
+    jsonError(401, 'UNAUTHENTICATED', 'Brak aktywnej sesji.');
+}
+
+jsonResponse([
+    'authenticated' => true,
+    'user' => $user,
+]);

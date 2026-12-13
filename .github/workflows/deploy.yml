@@ -12,12 +12,42 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy menu to wegrzyn.online
+    name: Build Vue apps & deploy to wegrzyn.online
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: |
+            menu/tv/package-lock.json
+            menu/edytor/package-lock.json
+
+      - name: Build TV app
+        working-directory: menu/tv
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build Edytor app
+        working-directory: menu/edytor
+        run: |
+          npm ci
+          npm run build
+
+      - name: Prepare deployment artifact directory
+        run: |
+          rm -rf deploy
+          mkdir -p deploy/tv deploy/edytor deploy/api
+          cp -R menu/tv/dist/. deploy/tv/
+          cp -R menu/edytor/dist/. deploy/edytor/
+          cp -R menu/api/. deploy/api/
+          rm -f deploy/api/config.php
 
       - name: Sync files via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -27,7 +57,7 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftp
           port: 21
-          local-dir: ./menu/
+          local-dir: ./deploy/
           server-dir: /public_html/beros/menu/
           exclude: |
             **/.git*
