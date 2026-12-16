@@ -16,14 +16,22 @@ $clientVersion = trim((string) ($_GET['v'] ?? ''));
 
 $pdo = apiPdo();
 
+$hasWeather = false;
+try {
+    $hasWeather = (bool) $pdo->query("SHOW COLUMNS FROM screens LIKE 'weather_enabled'")->fetch();
+} catch (Throwable) {
+    $hasWeather = false;
+}
+
+$cols = $hasWeather
+    ? 'id, code, name, description, location_name, latitude, longitude, weather_enabled, is_default, is_active, refresh_interval_sec'
+    : 'id, code, name, description, is_default, is_active, refresh_interval_sec';
+
 try {
     $screen = null;
     if ($code !== '') {
         $stmt = $pdo->prepare(
-            'SELECT id, code, name, description, is_default, is_active, refresh_interval_sec
-             FROM screens
-             WHERE LOWER(code) = :code AND is_active = 1
-             LIMIT 1'
+            "SELECT {$cols} FROM screens WHERE LOWER(code) = :code AND is_active = 1 LIMIT 1"
         );
         $stmt->execute([':code' => $code]);
         $screen = $stmt->fetch() ?: null;
@@ -31,11 +39,7 @@ try {
 
     if ($screen === null && $code === '') {
         $stmt = $pdo->query(
-            'SELECT id, code, name, description, is_default, is_active, refresh_interval_sec
-             FROM screens
-             WHERE is_active = 1
-             ORDER BY is_default DESC, id ASC
-             LIMIT 1'
+            "SELECT {$cols} FROM screens WHERE is_active = 1 ORDER BY is_default DESC, id ASC LIMIT 1"
         );
         $screen = $stmt->fetch() ?: null;
     }
@@ -89,6 +93,10 @@ $payload = [
         'code' => (string) $screen['code'],
         'name' => (string) $screen['name'],
         'refresh_interval_sec' => max(5, min(300, (int) $screen['refresh_interval_sec'])),
+        'weather_enabled' => $hasWeather ? ((int) $screen['weather_enabled'] === 1) : false,
+        'location_name' => $hasWeather && $screen['location_name'] !== null ? (string) $screen['location_name'] : '',
+        'latitude' => $hasWeather && $screen['latitude'] !== null ? (float) $screen['latitude'] : null,
+        'longitude' => $hasWeather && $screen['longitude'] !== null ? (float) $screen['longitude'] : null,
     ],
     'slides' => $slides,
 ];

@@ -7,6 +7,10 @@ const props = defineProps({
     type: Object,
     required: true,
   },
+  weather: {
+    type: Object,
+    default: null,
+  },
 })
 
 const hasImage = computed(() => Boolean(props.content?.imageUrl && props.content.imageUrl.trim() !== ''))
@@ -27,6 +31,7 @@ const hasImage = computed(() => Boolean(props.content?.imageUrl && props.content
         :main-title="content.badge || 'PROMOCJA'"
         :medallion-label="content.medallionLabel || 'Kram Krakowski'"
         :medallion-sub="content.medallionSub || 'Poleca Szef Kuchni'"
+        :weather="weather"
       />
 
       <section class="promo-body" :class="{ 'no-image': !hasImage }">

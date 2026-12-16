@@ -10,6 +10,10 @@ const props = defineProps({
     type: Object,
     required: true,
   },
+  weather: {
+    type: Object,
+    default: null,
+  },
   fullViewport: {
     type: Boolean,
     default: false,
@@ -69,10 +73,12 @@ onUnmounted(() => {
       <ObiadyDomoweSlide
         v-if="slide.type === 'obiady_domowe'"
         :content="slide.content || {}"
+        :weather="weather"
       />
       <PromocjaSlide
         v-else-if="slide.type === 'promocja'"
         :content="slide.content || {}"
+        :weather="weather"
       />
       <PlakatSlide
         v-else-if="slide.type === 'plakat'"

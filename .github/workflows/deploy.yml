@@ -31,6 +31,8 @@ jobs:
       - name: Build TV app
         working-directory: menu/tv
         run: |
+          export APP_VERSION="v$(date -u +%Y%m%d)-${GITHUB_SHA::7}"
+          echo "Building TV app version: $APP_VERSION"
           npm ci
           npm run build
 

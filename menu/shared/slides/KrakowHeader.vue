@@ -1,11 +1,13 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import WeatherWidget from './WeatherWidget.vue'
 
 const props = defineProps({
   kicker: { type: String, default: 'Tradycyjna Kuchnia Krakowska' },
   mainTitle: { type: String, default: 'OBIADY DOMOWE' },
   medallionLabel: { type: String, default: 'Kram Krakowski' },
   medallionSub: { type: String, default: 'Świeżo gotowane' },
+  weather: { type: Object, default: null },
 })
 
 const now = ref(new Date())
@@ -104,7 +106,7 @@ const isCompactTitle = computed(() => (props.mainTitle || '').length > 16)
       <div class="brass-divider"></div>
     </div>
 
-    <div class="medallion-box">
+    <div class="medallion-box" :class="{ 'has-weather': Boolean(weather) }">
       <svg viewBox="0 0 110 110" class="medallion-svg" aria-label="Medalion Sukiennic">
         <defs>
           <radialGradient id="pkLanternGlow" cx="50%" cy="54%" r="44%">
@@ -143,6 +145,11 @@ const isCompactTitle = computed(() => (props.mainTitle || '').length > 16)
         <div class="medallion-date">{{ todayLabel }}</div>
         <div class="medallion-sub">{{ medallionSub || 'Świeżo gotowane' }}</div>
       </div>
+
+      <template v-if="weather">
+        <div class="medallion-weather-divider" aria-hidden="true"></div>
+        <WeatherWidget :weather="weather" />
+      </template>
     </div>
   </header>
 </template>

@@ -7,6 +7,10 @@ const props = defineProps({
     type: Object,
     required: true,
   },
+  weather: {
+    type: Object,
+    default: null,
+  },
 })
 
 const danieDnia = computed(() => props.content?.danieDnia || { name: '', subtitle: '', price: '', soldOut: false })
@@ -40,6 +44,7 @@ function isLongPrice(price) {
         :main-title="content.mainTitle"
         :medallion-label="content.medallionLabel"
         :medallion-sub="content.medallionSub"
+        :weather="weather"
       />
 
       <!-- 2. PAS "DANIE DNIA" -->

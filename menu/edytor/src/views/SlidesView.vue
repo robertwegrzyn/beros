@@ -10,6 +10,7 @@ const canEdit = computed(() => auth.canEdit.value)
 
 const slides = ref([])
 const catalog = ref([])
+const previewWeather = ref(null)
 const selectedSlideId = ref(null)
 const draft = ref(null)
 
@@ -120,12 +121,14 @@ async function loadData(keepSelected = true) {
   loading.value = true
   error.value = ''
   try {
-    const [slData, catData] = await Promise.all([
+    const [slData, catData, weatherData] = await Promise.all([
       apiFetch('/slides/index.php'),
       apiFetch('/dishes/index.php'),
+      apiFetch('/tv/weather.php').catch(() => null),
     ])
     slides.value = slData.slides || []
     catalog.value = catData.dishes || []
+    previewWeather.value = weatherData?.enabled ? weatherData.weather : null
 
     if (slides.value.length > 0) {
       const target = keepSelected
@@ -378,7 +381,7 @@ onMounted(() => loadData(false))
 
         <div v-if="showPreview" class="p-3 sm:p-4 bg-[#0d0603]">
           <div class="w-full aspect-video rounded-xl overflow-hidden shadow-lg">
-            <SlideStage v-if="previewSlideObj" :slide="previewSlideObj" />
+            <SlideStage v-if="previewSlideObj" :slide="previewSlideObj" :weather="previewWeather" />
           </div>
         </div>
       </section>
