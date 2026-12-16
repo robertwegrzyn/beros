@@ -19,6 +19,10 @@ const dishesDensityClass = computed(() => {
   if (dishes.value.length === 5) return 'dishes-dense-5'
   return ''
 })
+
+function isLongPrice(price) {
+  return String(price ?? '').trim().length >= 4
+}
 </script>
 
 <template>
@@ -61,7 +65,7 @@ const dishesDensityClass = computed(() => {
               <span class="sold-out-price-label">BRAK</span>
             </template>
             <template v-else>
-              <span class="price-danie-dnia">{{ danieDnia.price }}</span>
+              <span class="price-danie-dnia" :class="{ 'is-long-price': isLongPrice(danieDnia.price) }">{{ danieDnia.price }}</span>
               <span class="currency-danie-dnia">zł</span>
             </template>
           </div>
@@ -102,7 +106,7 @@ const dishesDensityClass = computed(() => {
                 <span class="sold-out-price-label">BRAK</span>
               </template>
               <template v-else>
-                <span class="price-dish">{{ dish.price }}</span>
+                <span class="price-dish" :class="{ 'is-long-price': isLongPrice(dish.price) }">{{ dish.price }}</span>
                 <span class="currency-dish">zł</span>
               </template>
             </div>
@@ -134,7 +138,7 @@ const dishesDensityClass = computed(() => {
                   <span class="sold-out-price-label">BRAK</span>
                 </template>
                 <template v-else>
-                  <span class="price-soup">{{ zupa.price }}</span>
+                  <span class="price-soup" :class="{ 'is-long-price': isLongPrice(zupa.price) }">{{ zupa.price }}</span>
                   <span class="currency-soup">zł</span>
                 </template>
               </div>
@@ -169,7 +173,7 @@ const dishesDensityClass = computed(() => {
                   <span class="sold-out-price-label">BRAK</span>
                 </template>
                 <template v-else>
-                  <span class="price-soup">{{ zupaWege.price }}</span>
+                  <span class="price-soup" :class="{ 'is-long-price': isLongPrice(zupaWege.price) }">{{ zupaWege.price }}</span>
                   <span class="currency-soup">zł</span>
                 </template>
               </div>

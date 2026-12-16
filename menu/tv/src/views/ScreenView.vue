@@ -170,42 +170,110 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="w-screen h-screen overflow-hidden relative bg-[#120905]">
+  <div class="tv-screen-root">
     <Transition name="slide-fade" mode="out-in">
       <SlideStage
         v-if="activeSlide"
         :key="`${activeSlide.playlist_item_id}-${activeSlide.id}`"
         :slide="activeSlide"
+        :full-viewport="true"
       />
 
-      <div
-        v-else
-        key="empty"
-        class="w-full h-full flex flex-col items-center justify-center p-10 text-center bg-gradient-to-b from-[#2a180f] to-[#120905]"
-      >
-        <p class="text-xs uppercase tracking-[0.3em] text-[#e8c67f] font-semibold">
-          Po krakosku — System TV
-        </p>
-        <h1 class="mt-4 text-3xl sm:text-4xl font-bold text-[#fbf5e8]">
+      <div v-else key="empty" class="tv-empty-state">
+        <p class="tv-empty-kicker">Po krakosku — System TV</p>
+        <h1 class="tv-empty-title">
           {{ loading ? 'Wczytywanie menu...' : (errorText || 'Brak aktywnych slajdów dla tego ekranu') }}
         </h1>
-        <p class="mt-3 text-base text-[#c99e57]">
-          Monitor: <code class="text-[#fbf5e8]">{{ screenCode || 'domyślny' }}</code>
+        <p class="tv-empty-sub">
+          Monitor: <code>{{ screenCode || 'domyślny' }}</code>
         </p>
       </div>
     </Transition>
 
-    <div
-      v-if="showOfflineIndicator"
-      class="fixed bottom-3 right-3 z-50 rounded-full bg-black/70 border border-amber-400/50 px-3 py-1 text-xs text-amber-200 flex items-center gap-2"
-    >
-      <span class="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
+    <div v-if="showOfflineIndicator" class="tv-offline-badge">
+      <span class="tv-offline-dot" />
       Tryb offline (dane z pamięci)
     </div>
   </div>
 </template>
 
 <style scoped>
+.tv-screen-root {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  overflow: hidden;
+  background-color: #120905;
+}
+
+.tv-empty-state {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  text-align: center;
+  background: linear-gradient(180deg, #2a180f 0%, #120905 100%);
+}
+
+.tv-empty-kicker {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  color: #e8c67f;
+  font-weight: 600;
+}
+
+.tv-empty-title {
+  margin-top: 16px;
+  font-size: 32px;
+  font-weight: 700;
+  color: #fbf5e8;
+}
+
+.tv-empty-sub {
+  margin-top: 12px;
+  font-size: 16px;
+  color: #c99e57;
+}
+
+.tv-empty-sub code {
+  color: #fbf5e8;
+}
+
+.tv-offline-badge {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 50;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  padding: 4px 12px;
+  font-size: 12px;
+  color: #fde68a;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tv-offline-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fbbf24;
+}
+
 .slide-fade-enter-active,
 .slide-fade-leave-active {
   transition: opacity 0.6s ease;

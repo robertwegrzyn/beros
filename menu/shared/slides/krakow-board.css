@@ -4,14 +4,21 @@
 ====================================================================== */
 
 .krakow-viewport {
+  position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   background: radial-gradient(circle at center, #1e110a 0%, #0d0603 100%);
-  position: relative;
+}
+
+.krakow-stage-scaler {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3840px;
+  height: 2160px;
+  transform-origin: center center;
+  will-change: transform;
 }
 
 .krakow-stage-4k {
@@ -54,7 +61,10 @@
 
 .krakow-stage-4k .sukiennice-arches-layer {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   pointer-events: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='540' viewBox='0 0 640 540'%3E%3Cg fill='none' stroke='%23D4A85C' stroke-opacity='0.085' stroke-width='2.5'%3E%3Cpath d='M0,540 L0,235 C0,92 150,36 320,36 C490,36 640,92 640,235 L640,540'/%3E%3Cpath d='M32,540 L32,245 C32,118 164,68 320,68 C476,68 608,118 608,245 L608,540' stroke-opacity='0.055'/%3E%3Ccircle cx='320' cy='125' r='20' stroke-opacity='0.075'/%3E%3C/g%3E%3C/svg%3E");
   background-repeat: repeat-x;
@@ -405,6 +415,11 @@
   display: block;
 }
 
+.krakow-stage-4k .price-danie-dnia.is-long-price {
+  font-size: 98px;
+  padding-bottom: 24px;
+}
+
 .krakow-stage-4k .currency-danie-dnia {
   position: absolute;
   right: 26px;
@@ -509,6 +524,11 @@
   display: block;
 }
 
+.krakow-stage-4k .price-dish.is-long-price {
+  font-size: 92px;
+  padding-bottom: 22px;
+}
+
 .krakow-stage-4k .currency-dish {
   position: absolute;
   right: 26px;
@@ -530,6 +550,7 @@
 .krakow-stage-4k .dishes-list.dishes-dense-5 .dish-title { font-size: 64px; }
 .krakow-stage-4k .dishes-list.dishes-dense-5 .dish-sub { font-size: 36px; margin-top: 4px; }
 .krakow-stage-4k .dishes-list.dishes-dense-5 .price-dish { font-size: 102px; }
+.krakow-stage-4k .dishes-list.dishes-dense-5 .price-dish.is-long-price { font-size: 80px; padding-bottom: 18px; }
 .krakow-stage-4k .dishes-list.dishes-dense-5 .currency-dish { font-size: 42px; bottom: 12px; }
 .krakow-stage-4k .dishes-list.dishes-dense-5 .wege-badge { font-size: 34px; padding: 10px 22px; }
 
@@ -542,6 +563,7 @@
 .krakow-stage-4k .dishes-list.dishes-dense-6 .dish-title { font-size: 54px; }
 .krakow-stage-4k .dishes-list.dishes-dense-6 .dish-sub { font-size: 31px; margin-top: 2px; }
 .krakow-stage-4k .dishes-list.dishes-dense-6 .price-dish { font-size: 88px; }
+.krakow-stage-4k .dishes-list.dishes-dense-6 .price-dish.is-long-price { font-size: 70px; padding-bottom: 14px; }
 .krakow-stage-4k .dishes-list.dishes-dense-6 .currency-dish { font-size: 38px; bottom: 10px; }
 .krakow-stage-4k .dishes-list.dishes-dense-6 .wege-badge { font-size: 28px; padding: 8px 18px; }
 
@@ -665,6 +687,11 @@
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: -0.02em;
   display: block;
+}
+
+.krakow-stage-4k .price-soup.is-long-price {
+  font-size: 84px;
+  padding-bottom: 20px;
 }
 
 .krakow-stage-4k .currency-soup {
